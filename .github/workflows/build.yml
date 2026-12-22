@@ -38,9 +38,6 @@ jobs:
       - name: Print Xcode version
         run: xcodebuild -version
 
-      - name: Install ldid
-        run: brew install ldid
-
       - name: Run isolated regression checks
         run: |
           bash scripts/test-status-bar.sh
@@ -69,26 +66,12 @@ jobs:
           (cd "$RUNNER_TEMP/ipa" && zip -qr "$IPA_PATH" Payload)
           echo "ipa=$IPA_PATH" >> "$GITHUB_OUTPUT"
 
-          # TrollStore .tipa: ldid pseudo-signs the no-sandbox entitlements onto
-          # the main binary, so under TrollStore Facet reads/writes the system
-          # files directly (no hotd0g). TrollStore keeps the embedded entitlements.
-          mkdir -p "$RUNNER_TEMP/tipa/Payload"
-          cp -R "$RUNNER_TEMP/build/Facet.app" "$RUNNER_TEMP/tipa/Payload/"
-          ldid -SFacet.tipa.entitlements "$RUNNER_TEMP/tipa/Payload/Facet.app/Facet"
-          if ! ldid -e "$RUNNER_TEMP/tipa/Payload/Facet.app/Facet" | grep -q 'no-sandbox'; then
-            echo "tipa 缺少 no-sandbox entitlement" >&2; exit 1
-          fi
-          TIPA_PATH="$RUNNER_TEMP/Facet_${VERSION}.tipa"
-          (cd "$RUNNER_TEMP/tipa" && zip -qr "$TIPA_PATH" Payload)
-          echo "tipa=$TIPA_PATH" >> "$GITHUB_OUTPUT"
-
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
           name: Facet-${{ steps.build.outputs.version }}
           path: |
             ${{ steps.build.outputs.ipa }}
-            ${{ steps.build.outputs.tipa }}
           if-no-files-found: error
           retention-days: 14
 
