@@ -153,7 +153,11 @@ final class KeypadThemeStore {
         var total = 0
         let changes = try scan.targets.map { target -> Change in
             let image = images[target.digit]
-            let output = try Self.render(image, width: target.width, height: target.height)
+            // Oversized artwork (connected keypad themes) is written unchanged;
+            // normal key images are still fitted to the native size.
+            let output = image.width > 384 || image.height > 384
+                ? digits[target.digit]
+                : try Self.render(image, width: target.width, height: target.height)
             total += output.count
             guard total <= Self.maxTotalBytes else { throw KeypadThemeError.limits }
             return Change(path: target.path, before: target.bytes, after: output)
