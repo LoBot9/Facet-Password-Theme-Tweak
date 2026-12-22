@@ -52,7 +52,7 @@ enum ThemeImages {
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: 1024
+            kCGImageSourceThumbnailMaxPixelSize: 2048
         ]
         guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
         else { throw DesignError.theme }
@@ -69,7 +69,7 @@ enum ThemeImages {
                   let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
                   let width = props[kCGImagePropertyPixelWidth] as? Int,
                   let height = props[kCGImagePropertyPixelHeight] as? Int,
-                  (1...1024).contains(width), (1...1024).contains(height),
+                  (1...2048).contains(width), (1...2048).contains(height),
                   CGImageSourceCreateImageAtIndex(source, 0, nil) != nil else { throw DesignError.saved }
         }
     }

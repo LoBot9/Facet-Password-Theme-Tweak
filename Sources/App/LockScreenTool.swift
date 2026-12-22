@@ -28,6 +28,7 @@ struct LockScreenTool: View {
     @State private var hasSavedArtwork = false
     @State private var showKeypadDetails = false
     @State private var showSaveEditor = false
+    @State private var cacheListingStatus = ""
     private let library = LockScreenLibrary()
     private let keypadStore: KeypadThemeStore
     private let refreshSpringBoard: @MainActor () -> Void
@@ -59,6 +60,7 @@ struct LockScreenTool: View {
             }
             collection
             restoreSection
+            cacheListingSection
         }
         .tint(.blue)
         .disabled(busy || themeImport.isWorking)
@@ -322,6 +324,28 @@ struct LockScreenTool: View {
                 }
             } message: {
                 Text(verbatim: L("This restores the artwork saved before the first Facet apply. It may include a theme applied by EnsWilde or another app."))
+            }
+        }
+    }
+
+    private var cacheListingSection: some View {
+        Section {
+            Button {
+                let store = keypadStore
+                Task {
+                    do {
+                        let text = try await Task.detached { try store.cacheListing() }.value
+                        UIPasteboard.general.string = text
+                        cacheListingStatus = "Kopiert: \(text.split(separator: "\n").count) Zeilen"
+                    } catch {
+                        cacheListingStatus = error.localizedDescription
+                    }
+                }
+            } label: {
+                actionLabel("Cache-Dateiliste kopieren", systemImage: "doc.on.clipboard")
+            }
+            if !cacheListingStatus.isEmpty {
+                Text(verbatim: cacheListingStatus).font(.footnote).foregroundStyle(.secondary)
             }
         }
     }

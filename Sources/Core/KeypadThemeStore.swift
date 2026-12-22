@@ -140,6 +140,23 @@ final class KeypadThemeStore {
                         setCount: scan.setCount, hasBackup: hasBackup, issues: scan.issues)
     }
 
+    /// Read-only listing of every file in the keypad caches (name and size),
+    /// including files that are not digit artwork.
+    func cacheListing() throws -> String {
+        operationLock.lock(); defer { operationLock.unlock() }
+        try io.prepareAccess()
+        var lines: [String] = []
+        for directory in Self.cacheDirectories {
+            guard try io.node(at: directory)?.kind == .directory else { continue }
+            lines.append(directory)
+            for name in try io.children(of: directory, limit: 2048).sorted() {
+                let size = (try? io.node(at: directory + "/" + name))?.size ?? -1
+                lines.append("  \(name)  \(size)")
+            }
+        }
+        return lines.joined(separator: "\n")
+    }
+
     @discardableResult
     func apply(digits: [Data], log: (String) -> Void = { _ in }) throws -> Report {
         operationLock.lock(); defer { operationLock.unlock() }
@@ -445,7 +462,7 @@ final class KeypadThemeStore {
               let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
               let width = properties[kCGImagePropertyPixelWidth] as? Int,
               let height = properties[kCGImagePropertyPixelHeight] as? Int,
-              width > 0, height > 0, width <= 1024, height <= 1024,
+              width > 0, height > 0, width <= 2048, height <= 2048,
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
             throw KeypadThemeError.invalidImages
         }
